@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraderCore - Trading Evolved | Scanner B3 Automático</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    
+    <!-- Fonts - Using Outfit (Modern Flat Font) -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-blue: #00d4ff;
+            --dark-bg: #0a0a0f;
+            --purple-accent: #6b46c1;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+        
+        /* Background animado com grid */
+        .bg-gradient {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(107, 70, 193, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(0, 212, 255, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 50% 100%, rgba(107, 70, 193, 0.2) 0%, transparent 50%),
+                linear-gradient(180deg, #0a0a0f 0%, #1a1a2e 100%);
+        }
+        
+        /* Grid financeiro animado */
+        .trading-grid {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            opacity: 0.1;
+            background-image: 
+                linear-gradient(rgba(0, 212, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+        }
+        
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+        
+        /* Candlesticks flutuantes */
+        .candle-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .candle {
+            position: absolute;
+            width: 8px;
+            background: linear-gradient(180deg, var(--success), transparent);
+            animation: candleFloat 8s ease-in-out infinite;
+            opacity: 0.3;
+        }
+        
+        .candle:nth-child(2n) {
+            background: linear-gradient(180deg, var(--danger), transparent);
+            animation-delay: 2s;
+        }
+        
+        @keyframes candleFloat {
+            0% { 
+                transform: translateY(100vh) scale(1);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% { 
+                transform: translateY(-100px) scale(0.5);
+                opacity: 0;
+            }
+        }
+        
+        /* Números flutuantes (dados de mercado) */
+        .market-data {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .data-point {
+            position: absolute;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary-blue);
+            opacity: 0;
+            animation: dataFloat 6s ease-in-out infinite;
+            font-family: 'Courier New', monospace;
+        }
+        
+        @keyframes dataFloat {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.4;
+            }
+            85% {
+                opacity: 0.4;
+            }
+            100% {
+                transform: translateY(-50px) translateX(30px);
+                opacity: 0;
+            }
+        }
+        
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            width: 100%;
+        }
+        
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px 0;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 1000;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+        
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px; /* Espaço entre logo e texto */
+}
+
+.logo-icon {
+    width: 100px;  /* Tamanho do ícone */
+    height: 100px;
+    object-fit: contain;
+}
+
+.logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.logo-line1 {
+    font-size: 28px;
+    font-weight: 900;
+    color: white;
+    letter-spacing: -0.5px;
+}
+
+.logo-line2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+    margin-top: 2px;
+}
+
+.logo-line2 .evolved {
+    color: #00d4ff;
+    font-style: italic;
+}
+        
+        .cta-header {
+            background: linear-gradient(135deg, #00d4ff, #6b46c1);
+            padding: 12px 28px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .cta-header:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.4);
+        }
+        
+        /* Hero Section */
+        .hero {
+            margin-top: 100px;
+            padding: 100px 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Gráfico de linha animado no hero */
+        .chart-line-bg {
+            position: absolute;
+            width: 100%;
+            height: 300px;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            opacity: 0.15;
+            z-index: 0;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--primary-blue);
+            padding: 10px 24px;
+            border-radius: 50px;
+            margin-bottom: 30px;
+            color: var(--primary-blue);
+            font-weight: 600;
+            font-size: 14px;
+            animation: badgePulse 2s infinite;
+            position: relative;
+            z-index: 1;
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { 
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4);
+            }
+            50% { 
+                opacity: 0.9;
+                box-shadow: 0 0 0 10px rgba(0, 212, 255, 0);
+            }
+        }
+        
+        h1 {
+            font-size: clamp(40px, 7vw, 76px);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #ffffff 0%, #00d4ff 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .subtitle {
+            font-size: clamp(16px, 2.5vw, 20px);
+            color: var(--text-secondary);
+            margin-bottom: 50px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.7;
+            font-weight: 400;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .cta-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .cta-primary {
+            background: linear-gradient(135deg, #00d4ff, #6b46c1);
+            padding: 18px 40px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cta-primary:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .cta-primary:hover:before {
+            left: 100%;
+        }
+        
+        .cta-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.4);
+        }
+        
+        .cta-secondary {
+            background: transparent;
+            border: 2px solid var(--primary-blue);
+            padding: 16px 40px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--primary-blue);
+            font-weight: 700;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        
+        .cta-secondary:hover {
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateY(-3px);
+        }
+        
+        /* Stats com animação de ticker */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin: 80px auto;
+            padding: 50px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stats:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary-blue), transparent);
+            animation: scanLine 3s linear infinite;
+        }
+        
+        @keyframes scanLine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .stat-item {
+            text-align: center;
+            position: relative;
+        }
+        
+        .stat-number {
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--primary-blue);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+        
+        /* Features */
+        .features {
+            padding: 100px 0;
+            position: relative;
+        }
+        
+        .section-title {
+            text-align: center;
+            font-size: clamp(36px, 5vw, 52px);
+            font-weight: 900;
+            margin-bottom: 20px;
+            letter-spacing: -1px;
+        }
+        
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 70px;
+            font-size: 18px;
+            font-weight: 400;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+        }
+        
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 45px;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--purple-accent));
+            transform: scaleX(0);
+            transition: transform 0.4s;
+        }
+        
+        .feature-card:hover:before {
+            transform: scaleX(1);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary-blue);
+            background: rgba(0, 212, 255, 0.05);
+            box-shadow: 0 20px 60px rgba(0, 212, 255, 0.2);
+        }
+        
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--purple-accent));
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+        
+        .feature-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+        
+        .feature-description {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-weight: 400;
+        }
+        
+        /* Signals Preview com gráfico de candles */
+        .signals-preview {
+            padding: 100px 0;
+            background: rgba(107, 70, 193, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Mini chart de candles */
+        .mini-chart {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            opacity: 0.1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            padding: 20px;
+        }
+        
+        .mini-candle {
+            width: 20px;
+            background: var(--success);
+            border-radius: 2px;
+            animation: miniCandleGrow 2s ease-in-out infinite;
+        }
+        
+        .mini-candle:nth-child(2n) {
+            background: var(--danger);
+        }
+        
+        @keyframes miniCandleGrow {
+            0%, 100% { transform: scaleY(0.8); }
+            50% { transform: scaleY(1.1); }
+        }
+        
+        .signal-example {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 650px;
+            margin: 0 auto;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .signal-header {
+            color: var(--primary-blue);
+            font-weight: bold;
+            margin-bottom: 25px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: signalBlink 2s infinite;
+        }
+        
+        @keyframes signalBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .signal-line {
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .signal-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .signal-value {
+            color: var(--text-primary);
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .signal-value.buy {
+            color: var(--success);
+        }
+        
+        .signal-value.sell {
+            color: var(--danger);
+        }
+        
+        /* Pricing */
+        .pricing {
+            padding: 100px 0;
+        }
+        
+        .pricing-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .pricing-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            transition: all 0.4s;
+        }
+        
+        .pricing-card.featured {
+            border-color: var(--primary-blue);
+            transform: scale(1.08);
+            box-shadow: 0 30px 80px rgba(0, 212, 255, 0.3);
+        }
+        
+        .pricing-card.featured:before {
+            content: 'MAIS POPULAR';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--primary-blue), var(--purple-accent));
+            padding: 8px 24px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        .pricing-card:hover {
+            transform: translateY(-15px);
+            border-color: var(--primary-blue);
+            box-shadow: 0 30px 80px rgba(0, 212, 255, 0.3);
+        }
+        
+        .pricing-card.featured:hover {
+            transform: scale(1.08) translateY(-15px);
+        }
+        
+        .discount-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .plan-name {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            letter-spacing: -0.5px;
+        }
+        
+        .plan-price {
+            font-size: 56px;
+            font-weight: 900;
+            color: var(--primary-blue);
+            margin-bottom: 10px;
+            letter-spacing: -2px;
+        }
+        
+        .plan-price span {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .plan-features {
+            list-style: none;
+            margin: 35px 0;
+            text-align: left;
+        }
+        
+        .plan-features li {
+            padding: 12px 0;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 400;
+        }
+        
+        .plan-features li:before {
+            content: '✓';
+            color: var(--success);
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .plan-cta {
+            width: 100%;
+            padding: 18px 30px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--purple-accent));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .plan-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 212, 255, 0.4);
+        }
+        
+        /* FAQ */
+        .faq {
+            padding: 100px 0;
+        }
+        
+        .faq-container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .faq-item {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        
+        .faq-item:hover {
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+        
+        .faq-question {
+            padding: 28px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        .faq-question:hover {
+            background: rgba(0, 212, 255, 0.05);
+        }
+        
+        .faq-arrow {
+            transition: transform 0.3s;
+            color: var(--primary-blue);
+            font-size: 20px;
+        }
+        
+        .faq-item.active .faq-arrow {
+            transform: rotate(180deg);
+        }
+        
+        .faq-answer {
+            padding: 0 28px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s, padding 0.4s;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-weight: 400;
+        }
+        
+        .faq-item.active .faq-answer {
+            padding: 0 28px 28px;
+            max-height: 600px;
+        }
+        
+        /* Footer */
+        footer {
+            padding: 50px 0;
+            border-top: 1px solid rgba(0, 212, 255, 0.1);
+            text-align: center;
+        }
+        
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 25px;
+        }
+        
+        .social-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .social-links a:hover {
+            color: var(--primary-blue);
+            transform: translateY(-2px);
+        }
+        
+        .copyright {
+            width: 100%;
+            color: var(--text-secondary);
+            margin-top: 30px;
+            font-size: 14px;
+            font-weight: 400;
+        }
+        
+        /* Floating Telegram Button */
+        .telegram-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #0088cc, #00a8e8);
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 32px;
+            box-shadow: 0 10px 40px rgba(0, 136, 204, 0.4);
+            text-decoration: none;
+            z-index: 999;
+            animation: floatBtn 3s ease-in-out infinite;
+            transition: all 0.3s;
+        }
+        
+        @keyframes floatBtn {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        .telegram-float:hover {
+            transform: scale(1.15);
+            box-shadow: 0 15px 50px rgba(0, 136, 204, 0.5);
+        }
+        
+        /* Ticker de preços animado */
+        .price-ticker {
+            background: rgba(0, 212, 255, 0.05);
+            padding: 15px 0;
+            overflow: hidden;
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            margin: 80px 0;
+        }
+        
+        .ticker-content {
+            display: flex;
+            animation: tickerScroll 30s linear infinite;
+            gap: 60px;
+        }
+        
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        
+        .ticker-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            white-space: nowrap;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+        
+        .ticker-symbol {
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .ticker-price {
+            color: var(--primary-blue);
+            font-size: 14px;
+        }
+        
+        .ticker-change {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        
+        .ticker-change.up {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .ticker-change.down {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                padding: 15px 0;
+            }
+            
+            .logo-line1 {
+                font-size: 24px;
+            }
+            
+            .logo-line2 {
+                font-size: 14px;
+            }
+            
+            .cta-header {
+                padding: 10px 20px;
+                font-size: 12px;
+            }
+            
+            .hero {
+                margin-top: 80px;
+                padding: 70px 0;
+            }
+            
+            h1 {
+                font-size: 36px;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .pricing-cards {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+            
+            .pricing-card.featured {
+                transform: scale(1);
+            }
+            
+            .pricing-card.featured:hover {
+                transform: translateY(-15px);
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+                padding: 35px 25px;
+            }
+            
+            .section-title {
+                font-size: 32px;
+            }
+            
+            .cta-group {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .cta-primary,
+            .cta-secondary {
+                width: 100%;
+                max-width: 320px;
+                text-align: center;
+                justify-content: center;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .telegram-float {
+                width: 55px;
+                height: 55px;
+                font-size: 26px;
+            }
+            
+            .signal-example {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="trading-grid"></div>
+    
+    <!-- Candlesticks flutuantes -->
+    <div class="candle-bg">
+        <div class="candle" style="left: 10%; height: 150px; animation-delay: 0s;"></div>
+        <div class="candle" style="left: 25%; height: 200px; animation-delay: 1s;"></div>
+        <div class="candle" style="left: 40%; height: 180px; animation-delay: 2s;"></div>
+        <div class="candle" style="left: 55%; height: 160px; animation-delay: 3s;"></div>
+        <div class="candle" style="left: 70%; height: 190px; animation-delay: 4s;"></div>
+        <div class="candle" style="left: 85%; height: 170px; animation-delay: 5s;"></div>
+    </div>
+    
+    <!-- Dados de mercado flutuantes -->
+    <div class="market-data">
+        <div class="data-point" style="left: 15%; animation-delay: 0s;">PETR4 +2.5%</div>
+        <div class="data-point" style="left: 30%; animation-delay: 1.5s;">VALE3 +1.8%</div>
+        <div class="data-point" style="left: 45%; animation-delay: 3s;">ITUB4 -0.5%</div>
+        <div class="data-point" style="left: 60%; animation-delay: 4.5s;">BBDC4 +3.2%</div>
+        <div class="data-point" style="left: 75%; animation-delay: 6s;">MGLU3 +5.1%</div>
+        <div class="data-point" style="left: 90%; animation-delay: 7.5s;">WEGE3 +1.3%</div>
+    </div>
+    
+    <header>
+        <div class="container">
+            <nav>
+<header>
+    <div class="container">
+        <nav>
+            <div class="logo">
+                <img src="favicon.png" alt="Logo" class="logo-icon">
+                <div class="logo-text">
+                    <div class="logo-line1">TraderCore</div>
+                    <div class="logo-line2">Trading. <span class="evolved">Evolved.</span></div>
+                </div>
+            </div>
+            <a href="#pricing" class="cta-header">Começar Agora</a>
+        </nav>
+    </div>
+</header>
+                <a href="#pricing" class="cta-header">Começar Agora</a>
+            </nav>
+        </div>
+    </header>
+    
+    <section class="hero">
+        <div class="container">
+            <!-- SVG Chart Line Background -->
+            <svg class="chart-line-bg" viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:#00d4ff;stop-opacity:0.5" />
+                        <stop offset="100%" style="stop-color:#6b46c1;stop-opacity:0.5" />
+                    </linearGradient>
+                </defs>
+                <path d="M 0 150 Q 100 120, 200 100 T 400 80 T 600 60 T 800 40" 
+                      stroke="url(#lineGradient)" 
+                      stroke-width="3" 
+                      fill="none">
+                    <animate attributeName="d" 
+                             dur="8s" 
+                             repeatCount="indefinite"
+                             values="M 0 150 Q 100 120, 200 100 T 400 80 T 600 60 T 800 40;
+                                     M 0 140 Q 100 100, 200 90 T 400 70 T 600 50 T 800 30;
+                                     M 0 150 Q 100 120, 200 100 T 400 80 T 600 60 T 800 40"/>
+                </path>
+            </svg>
+            
+            <div class="badge">
+                <span>🔥</span>
+                <span>Scanner B3 com 79.5% de Win Rate</span>
+            </div>
+            
+            <h1>Sinais Automáticos<br>Direto no Telegram</h1>
+            
+            <p class="subtitle">
+                Scanner profissional que analisa 300+ ativos da B3 em tempo real
+                e envia os melhores sinais diretamente para você
+            </p>
+            
+            <div class="cta-group">
+                <a href="https://t.me/tradercoreb3" class="cta-primary">
+                    <span>📱</span>
+                    <span>Entrar no Grupo VIP</span>
+                </a>
+                <a href="#features" class="cta-secondary">
+                    Ver Como Funciona
+                </a>
+            </div>
+        </div>
+    </section>
+    
+    <section class="container">
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" data-target="79.5">0%</div>
+                <div class="stat-label">Taxa de Acerto</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" data-target="300">0+</div>
+                <div class="stat-label">Ativos Analisados</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Monitoramento</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" data-target="3">0</div>
+                <div class="stat-label">Estratégias Validadas</div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Ticker de Preços -->
+    <div class="price-ticker">
+        <div class="ticker-content">
+            <div class="ticker-item">
+                <span class="ticker-symbol">PETR4</span>
+                <span class="ticker-price">R$ 38.45</span>
+                <span class="ticker-change up">+2.5%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">VALE3</span>
+                <span class="ticker-price">R$ 65.20</span>
+                <span class="ticker-change up">+1.8%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">ITUB4</span>
+                <span class="ticker-price">R$ 29.85</span>
+                <span class="ticker-change down">-0.5%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">BBDC4</span>
+                <span class="ticker-price">R$ 18.90</span>
+                <span class="ticker-change up">+3.2%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">MGLU3</span>
+                <span class="ticker-price">R$ 12.45</span>
+                <span class="ticker-change up">+5.1%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">WEGE3</span>
+                <span class="ticker-price">R$ 45.30</span>
+                <span class="ticker-change up">+1.3%</span>
+            </div>
+            <!-- Duplicado para loop contínuo -->
+            <div class="ticker-item">
+                <span class="ticker-symbol">PETR4</span>
+                <span class="ticker-price">R$ 38.45</span>
+                <span class="ticker-change up">+2.5%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">VALE3</span>
+                <span class="ticker-price">R$ 65.20</span>
+                <span class="ticker-change up">+1.8%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">ITUB4</span>
+                <span class="ticker-price">R$ 29.85</span>
+                <span class="ticker-change down">-0.5%</span>
+            </div>
+            <div class="ticker-item">
+                <span class="ticker-symbol">BBDC4</span>
+                <span class="ticker-price">R$ 18.90</span>
+                <span class="ticker-change up">+3.2%</span>
+            </div>
+        </div>
+    </div>
+    
+    <section class="features" id="features">
+        <div class="container">
+            <h2 class="section-title">Scanner Profissional B3</h2>
+            <p class="section-subtitle">Tecnologia avançada para detectar as melhores oportunidades</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3 class="feature-title">Modo STRICT</h3>
+                    <p class="feature-description">
+                        Top 15 setups com mais de 70% de win rate histórico.
+                        Ideal para traders conservadores que buscam consistência.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">⚖️</div>
+                    <h3 class="feature-title">Modo BALANCED</h3>
+                    <p class="feature-description">
+                        25 pares selecionados com 60%+ de win rate.
+                        Mais oportunidades mantendo qualidade.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <h3 class="feature-title">Modo DISCOVERY</h3>
+                    <p class="feature-description">
+                        Análise de 300+ ativos em busca de novas oportunidades.
+                        Para traders que querem explorar o mercado.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3 class="feature-title">3 Estratégias</h3>
+                    <p class="feature-description">
+                        RSI Divergence, Inside Bar e Bollinger Squeeze.
+                        Todas backtestadas e validadas.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3 class="feature-title">Stop e Target</h3>
+                    <p class="feature-description">
+                        Cada sinal vem com stop loss e take profit calculados.
+                        Risk/Reward mínimo de 1:1.5.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <h3 class="feature-title">Alertas Instantâneos</h3>
+                    <p class="feature-description">
+                        Receba os sinais em tempo real no Telegram.
+                        Nunca perca uma oportunidade.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section class="signals-preview">
+        <div class="container">
+            <h2 class="section-title">Exemplo de Sinal</h2>
+            <p class="section-subtitle">Veja como você receberá os alertas no Telegram</p>
+            
+            <!-- Mini chart de candles no background -->
+            <div class="mini-chart">
+                <div class="mini-candle" style="height: 60px; animation-delay: 0s;"></div>
+                <div class="mini-candle" style="height: 80px; animation-delay: 0.2s;"></div>
+                <div class="mini-candle" style="height: 50px; animation-delay: 0.4s;"></div>
+                <div class="mini-candle" style="height: 90px; animation-delay: 0.6s;"></div>
+                <div class="mini-candle" style="height: 70px; animation-delay: 0.8s;"></div>
+                <div class="mini-candle" style="height: 100px; animation-delay: 1s;"></div>
+                <div class="mini-candle" style="height: 65px; animation-delay: 1.2s;"></div>
+                <div class="mini-candle" style="height: 85px; animation-delay: 1.4s;"></div>
+            </div>
+            
+            <div class="signal-example">
+                <div class="signal-header">
+                    <span>🔥</span>
+                    <span>NOVO SINAL DETECTADO!</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">📈 Ativo:</span>
+                    <span class="signal-value">PETR4</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">📍 Direção:</span>
+                    <span class="signal-value buy">COMPRA</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">📊 Estratégia:</span>
+                    <span class="signal-value">RSI Divergence</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">💵 Entrada:</span>
+                    <span class="signal-value">R$ 38.45</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">🛑 Stop Loss:</span>
+                    <span class="signal-value sell">R$ 37.50 (-2.5%)</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">🎯 Take Profit:</span>
+                    <span class="signal-value buy">R$ 40.50 (+5.3%)</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">📊 Risk/Reward:</span>
+                    <span class="signal-value">1:2.1</span>
+                </div>
+                
+                <div class="signal-line">
+                    <span class="signal-label">📈 Win Rate Histórico:</span>
+                    <span class="signal-value">83.3%</span>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <section class="pricing" id="pricing">
+        <div class="container">
+            <h2 class="section-title">Escolha seu Plano</h2>
+            <p class="section-subtitle">Comece hoje mesmo a receber sinais profissionais</p>
+            
+            <div class="pricing-cards">
+                <div class="pricing-card">
+                    <h3 class="plan-name">Swing Trade</h3>
+                    <div class="plan-price">
+                        FREE
+                        <span>por  3 Meses</span>
+                    </div>
+                    <ul class="plan-features">
+                        <li>Acesso ao grupo VIP</li>
+                        <li>Todos os sinais em tempo real</li>
+                        <li>3 modos de operação</li>
+                        <li>Suporte via Telegram</li>
+                        <li>Teste ideal para iniciantes</li>
+                    </ul>
+                    <a href="https://t.me/tradercoreb3" class="plan-cta">
+                        Acessar
+                    </a>
+                </div>
+                
+                
+                
+                <div class="pricing-card featured">
+                    <div class="discount-badge">-32% OFF</div>
+                    <h3 class="plan-name">Swing Trade + DayTrade</h3>
+                    <div class="plan-price">
+                        R$ 197
+                        <span>/mês</span>
+                    </div>
+                    <ul class="plan-features">
+                        <li>Economia de R$ 94</li>
+                        <li>Acesso ao grupo VIP</li>
+                        <li>Todos os sinais em tempo real</li>
+                        <li>3 modos de operação</li>
+                        <li>Suporte prioritário 24/7</li>
+                        <li>Relatórios semanais detalhados</li>
+                        <li>Bônus: Planilha de gestão</li>
+                        <li>Bônus: E-book avançado</li>
+                    </ul>
+                    <a href="https://t.me/tradercoreb3" class="plan-cta">
+                        Em Breve
+                    </a>
+                </div>
+                
+                <div class="pricing-card">
+                    <div class="discount-badge">-49% OFF</div>
+                    <h3 class="plan-name">Swing Trade + DayTrade + Automação</h3>
+                    <div class="plan-price">
+                        R$ 297
+                        <span>/Mês</span>
+                    </div>
+                    <ul class="plan-features">
+                        <li>Economia de R$ 285</li>
+                        <li>Acesso ao grupo VIP</li>
+                        <li>Todos os sinais em tempo real</li>
+                        <li>3 modos de operação</li>
+                        <li>Suporte VIP exclusivo</li>
+                        <li>Relatórios personalizados</li>
+                        <li>Bônus: Planilha + Indicadores</li>
+                        <li>Bônus: Curso completo de trading</li>
+                        <li>Bônus: 1 consultoria individual</li>
+                    </ul>
+                    <a href="https://t.me/tradercoreb3" class="plan-cta">
+                        Em Breve
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </section>
+    
+    <section class="faq">
+        <div class="container">
+            <h2 class="section-title">Perguntas Frequentes</h2>
+            
+            <div class="faq-container">
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Como funciona o scanner?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        O scanner analisa mais de 100 ativos da B3 em tempo real, utilizando 3 estratégias validadas
+                        (RSI Divergence, Inside Bar e Bollinger Squeeze). Quando identifica uma oportunidade com
+                        alta probabilidade de sucesso, envia automaticamente um sinal detalhado para o grupo no Telegram.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Quantos sinais recebo por dia?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        A quantidade varia de acordo com as condições do mercado e o modo escolhido.
+                        Em média, o modo STRICT gera 2-5 sinais por dia, o BALANCED 5-10 sinais,
+                        e o DISCOVERY pode gerar 10+ sinais diários.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Preciso ficar o dia todo no computador?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        Não! Os sinais são enviados diretamente para seu celular via Telegram.
+                        Você recebe notificações instantâneas e pode operar de qualquer lugar,
+                        usando o app da sua corretora.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Qual o histórico de resultados?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        O modo STRICT tem win rate histórico de 79.5%, o BALANCED 65%, baseado em
+                        backtests extensivos. Lembrando que resultados passados não garantem resultados futuros.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Posso cancelar quando quiser?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        Sim! Você pode cancelar sua assinatura a qualquer momento.
+                        Basta nos avisar pelo Telegram e seu acesso será mantido até o fim do período pago.
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Funciona com qual corretora?</span>
+                        <span class="faq-arrow">▼</span>
+                    </div>
+                    <div class="faq-answer">
+                        O scanner funciona com qualquer corretora que opere na B3. Você recebe os sinais
+                        e executa as ordens na sua corretora de preferência (XP, Clear, Rico, BTG, etc).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="logo">
+                    <div class="logo-line1">TraderCore</div>
+                    <div class="logo-line2">Trading. <span class="evolved">Evolved.</span></div>
+                </div>
+                
+                <div class="social-links">
+                    <a href="https://t.me/tradercoreb3">Telegram</a>
+                    <a href="#">Instagram</a>
+                    <a href="#">YouTube</a>
+                </div>
+            </div>
+            
+            <p class="copyright">
+                © 2024 TraderCore. Todos os direitos reservados.
+            </p>
+        </div>
+    </footer>
+    
+    <a href="https://t.me/tradercoreb3" class="telegram-float" title="Entrar no Grupo VIP">
+        <span>✈️</span>
+    </a>
+    
+    <script>
+        // FAQ Toggle
+        document.querySelectorAll('.faq-question').forEach(question => {
+            question.addEventListener('click', () => {
+                const item = question.parentElement;
+                item.classList.toggle('active');
+                
+                // Fechar outras perguntas
+                document.querySelectorAll('.faq-item').forEach(otherItem => {
+                    if (otherItem !== item) {
+                        otherItem.classList.remove('active');
+                    }
+                });
+            });
+        });
+        
+        // Smooth Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+        
+        // Animação de entrada dos elementos
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+        
+        // Aplicar animação aos elementos
+        document.querySelectorAll('.feature-card, .pricing-card, .faq-item').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'all 0.6s ease-out';
+            observer.observe(el);
+        });
+        
+        // Contador animado para estatísticas
+        function animateCounter(element, target, suffix = '') {
+            let start = 0;
+            const duration = 2000;
+            const increment = target / (duration / 16);
+            
+            const timer = setInterval(() => {
+                start += increment;
+                if (start >= target) {
+                    element.textContent = target + suffix;
+                    clearInterval(timer);
+                } else {
+                    if (suffix === '%') {
+                        element.textContent = start.toFixed(1) + suffix;
+                    } else {
+                        element.textContent = Math.floor(start) + suffix;
+                    }
+                }
+            }, 16);
+        }
+        
+        // Animar números quando visíveis
+        const statsObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const statNumbers = entry.target.querySelectorAll('.stat-number');
+                    statNumbers.forEach(num => {
+                        const target = parseFloat(num.getAttribute('data-target'));
+                        if (target) {
+                            if (num.textContent.includes('%')) {
+                                num.textContent = '0%';
+                                setTimeout(() => {
+                                    animateCounter(num, target, '%');
+                                }, 200);
+                            } else if (num.textContent.includes('+')) {
+                                num.textContent = '0+';
+                                setTimeout(() => {
+                                    animateCounter(num, target, '+');
+                                }, 200);
+                            } else {
+                                num.textContent = '0';
+                                setTimeout(() => {
+                                    animateCounter(num, target, '');
+                                }, 200);
+                            }
+                        }
+                    });
+                    statsObserver.unobserve(entry.target);
+                }
+            });
+        });
+        
+        const statsSection = document.querySelector('.stats');
+        if (statsSection) {
+            statsObserver.observe(statsSection);
+        }
+        
+        // Criar números flutuantes dinamicamente
+        function createMarketData() {
+            const symbols = ['PETR4', 'VALE3', 'ITUB4', 'BBDC4', 'MGLU3', 'WEGE3', 'ABEV3', 'B3SA3'];
+            const container = document.querySelector('.market-data');
+            
+            setInterval(() => {
+                const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+                const change = (Math.random() * 10 - 3).toFixed(1);
+                const sign = change >= 0 ? '+' : '';
+                
+                const dataPoint = document.createElement('div');
+                dataPoint.className = 'data-point';
+                dataPoint.textContent = `${symbol} ${sign}${change}%`;
+                dataPoint.style.left = Math.random() * 90 + '%';
+                dataPoint.style.color = change >= 0 ? 'var(--success)' : 'var(--danger)';
+                
+                container.appendChild(dataPoint);
+                
+                setTimeout(() => {
+                    dataPoint.remove();
+                }, 6000);
+            }, 2000);
+        }
+        
+        createMarketData();
+        
+        // Atualizar ticker com valores aleatórios
+        function updateTicker() {
+            const changes = document.querySelectorAll('.ticker-change');
+            changes.forEach(change => {
+                const value = (Math.random() * 10 - 3).toFixed(1);
+                const sign = value >= 0 ? '+' : '';
+                change.textContent = `${sign}${value}%`;
+                change.className = 'ticker-change ' + (value >= 0 ? 'up' : 'down');
+            });
+        }
+        
+        setInterval(updateTicker, 5000);
+    </script>
+</body>
+</html>
